@@ -400,7 +400,8 @@ async function parsePdf(file, resolveHeader) {
 function validateRows(rows) {
   const seenCodes = new Set()
   const seenNames = new Set()
-  return rows.map(row => {
+  return rows.map(sourceRow => {
+    const row = { ...sourceRow }
     const errors = []
     if (!row.item_name) errors.push('اسم الصنف مطلوب')
     if (row.quantity === null || !Number.isInteger(row.quantity) || row.quantity < 0) errors.push('الكمية يجب أن تكون رقماً صحيحاً غير سالب')
@@ -408,16 +409,25 @@ function validateRows(rows) {
     if (!Number.isInteger(row.used_quantity) || row.used_quantity < 0) errors.push('قيمة المستعمل غير صحيحة')
     if (!Number.isInteger(row.damaged_quantity) || row.damaged_quantity < 0) errors.push('قيمة التالف غير صحيحة')
     if (!Number.isInteger(row.missing_quantity) || row.missing_quantity < 0) errors.push('قيمة المفقود غير صحيحة')
-    if (Number.isInteger(row.quantity) && row.damaged_quantity + row.missing_quantity > row.quantity) errors.push('التالف والمفقود أكبر من الكمية الإجمالية')
+
+    // The total includes missing items. Any unclassified remainder is assigned to "used"
+    // according to the inventory import policy confirmed by the user.
+    const countsAreValid = [row.new_quantity, row.used_quantity, row.damaged_quantity, row.missing_quantity]
+      .every(value => Number.isInteger(value) && value >= 0)
+    if (Number.isInteger(row.quantity) && row.quantity >= 0 && countsAreValid) {
+      const classifiedTotal = row.new_quantity + row.used_quantity + row.damaged_quantity + row.missing_quantity
+      if (classifiedTotal < row.quantity) {
+        row.used_quantity += row.quantity - classifiedTotal
+      } else if (classifiedTotal > row.quantity) {
+        errors.push('مجموع الجديد والمستعمل والتالف والمفقود (' + classifiedTotal + ') أكبر من الإجمالي (' + row.quantity + ')')
+      }
+    }
+
     const duplicateKey = row.item_code ? 'code:' + row.item_code.toLowerCase() : 'name:' + row.item_name.toLowerCase()
     if (row.item_code && seenCodes.has(duplicateKey)) errors.push('كود مكرر داخل الملف')
     if (!row.item_code && row.item_name && seenNames.has(duplicateKey)) errors.push('اسم مكرر داخل الملف بدون كود')
     if (row.item_code) seenCodes.add(duplicateKey)
     else if (row.item_name) seenNames.add(duplicateKey)
-    const conditionTotal = row.new_quantity + row.used_quantity + row.damaged_quantity
-    if (row.conditionBreakdownProvided && Number.isInteger(row.quantity) && conditionTotal !== row.quantity) {
-      errors.push('مجموع الجديد والمستعمل والتالف (' + conditionTotal + ') لا يساوي الإجمالي (' + row.quantity + ')')
-    }
     return { ...row, errors }
   })
 }
