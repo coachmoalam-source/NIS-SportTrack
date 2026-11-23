@@ -96,7 +96,7 @@ async function parseWorkbook(file, resolveHeader) {
     if (!Object.values(values).some(value => String(value || '').trim())) continue
     rows.push({
       sourceRow: rowNumber,
-      conditionBreakdownProvided: header.headers.some(field => ['new_quantity', 'used_quantity', 'damaged_quantity'].includes(field)),
+      conditionBreakdownProvided: ['new_quantity', 'used_quantity', 'damaged_quantity'].some(field => values[field] !== undefined && String(values[field]).trim() !== ''),
       item_name: String(values.item_name || '').trim(),
       item_code: String(values.item_code || '').trim(),
       category: String(values.category || '').trim(),
@@ -376,9 +376,7 @@ async function parsePdf(file, resolveHeader) {
 
     rows.push({
       sourceRow: 'PDF-' + line.page + '-' + (i - headerIndex),
-      conditionBreakdownProvided: headerAnchors.length > 0
-        ? headerAnchors.some(anchor => ['new_quantity', 'used_quantity', 'damaged_quantity'].includes(anchor.field))
-        : ['new_quantity', 'used_quantity', 'damaged_quantity'].some(field => cells[field] !== undefined),
+      conditionBreakdownProvided: ['new_quantity', 'used_quantity', 'damaged_quantity'].some(field => cells[field] !== undefined && String(cells[field]).trim() !== ''),
       item_name: itemName,
       item_code: String(cells.item_code || '').trim(),
       category: String(cells.category || '').trim(),
