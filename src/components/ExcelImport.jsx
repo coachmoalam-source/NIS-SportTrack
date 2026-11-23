@@ -157,7 +157,7 @@ async function parseWordDocument(file, resolveHeader) {
       if (!Object.values(values).some(value => String(value || '').trim())) continue
       rows.push({
         sourceRow: 'WORD-' + tableNumber + '-' + (index + 1),
-        conditionBreakdownProvided: headers.some(field => ['new_quantity', 'used_quantity', 'damaged_quantity'].includes(field)),
+        conditionBreakdownProvided: ['new_quantity', 'used_quantity', 'damaged_quantity'].some(field => values[field] !== undefined && String(values[field]).trim() !== ''),
         item_name: String(values.item_name || '').trim(),
         item_code: String(values.item_code || '').trim(),
         category: String(values.category || '').trim(),
